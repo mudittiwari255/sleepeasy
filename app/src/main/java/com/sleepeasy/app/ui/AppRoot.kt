@@ -99,7 +99,7 @@ private fun Tabs(store: Store, tab: Tab, onTab: (Tab) -> Unit, open: (Page) -> U
         containerColor = C.Bg,
         bottomBar = {
             Column {
-                MiniPlayer(onOpen = { onTab(Tab.SOUNDS) })
+                if (tab != Tab.TONIGHT) MiniPlayer(onOpen = { onTab(Tab.SOUNDS) })
                 NavigationBar(containerColor = C.Surface, tonalElevation = 0.dp) {
                     Tab.entries.forEach { t ->
                         NavigationBarItem(

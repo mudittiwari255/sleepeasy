@@ -9,9 +9,12 @@ import java.time.LocalDate
 /** Minutes since midnight, e.g. 7:00 = 420. */
 typealias Mins = Int
 
+private val timeFmt = java.time.format.DateTimeFormatter.ofLocalizedTime(java.time.format.FormatStyle.SHORT)
+
+/** Formats in the phone's style, e.g. "7:00 AM" or "07:00". */
 fun Mins.fmt(): String {
     val m = ((this % 1440) + 1440) % 1440
-    return "%d:%02d".format(m / 60, m % 60)
+    return java.time.LocalTime.of(m / 60, m % 60).format(timeFmt)
 }
 
 fun Int.fmtDuration(): String {

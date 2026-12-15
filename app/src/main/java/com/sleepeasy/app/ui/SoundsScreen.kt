@@ -21,7 +21,7 @@ import androidx.compose.material.icons.rounded.BlurOn
 import androidx.compose.material.icons.rounded.Grain
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.LocalFireDepartment
-import androidx.compose.material.icons.rounded.Toys
+import androidx.compose.material.icons.rounded.Cyclone
 import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material.icons.rounded.Waves
 import androidx.compose.material3.MaterialTheme
@@ -51,7 +51,7 @@ val Sound.icon: ImageVector
         Sound.WHITE -> Icons.Rounded.Grain
         Sound.RAIN -> Icons.Rounded.WaterDrop
         Sound.OCEAN -> Icons.Rounded.Waves
-        Sound.FAN -> Icons.Rounded.Toys
+        Sound.FAN -> Icons.Rounded.Cyclone
         Sound.FIRE -> Icons.Rounded.LocalFireDepartment
         Sound.WIND -> Icons.Rounded.Air
     }

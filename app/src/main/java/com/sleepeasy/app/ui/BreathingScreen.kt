@@ -78,7 +78,7 @@ fun BreathingScreen(onBack: () -> Unit) {
     var count by remember { mutableIntStateOf(0) }
     var round by remember { mutableIntStateOf(0) }
     var cues by remember { mutableStateOf(store.breathCues) }
-    val scale = remember { Animatable(0.3f) }
+    val scale = remember { Animatable(0.45f) }
     val p = PATTERNS[idx]
 
     DisposableEffect(running) {
@@ -89,7 +89,7 @@ fun BreathingScreen(onBack: () -> Unit) {
     LaunchedEffect(running, idx) {
         if (!running) {
             phase = ""
-            scale.animateTo(0.3f, tween(900))
+            scale.animateTo(0.45f, tween(900))
             return@LaunchedEffect
         }
         finished = false
@@ -139,7 +139,7 @@ fun BreathingScreen(onBack: () -> Unit) {
                         when {
                             running -> phase
                             finished -> "Well done"
-                            else -> "Tap to begin"
+                            else -> "Tap to\nbegin"
                         },
                         style = MaterialTheme.typography.headlineSmall, color = C.Text, textAlign = TextAlign.Center,
                     )
