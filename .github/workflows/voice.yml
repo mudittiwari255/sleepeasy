@@ -2,6 +2,11 @@ name: Generate voice clips
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - tools/gen_voice.py
+      - app/src/main/assets/voice/script.json
+      - .github/workflows/voice.yml
 
 jobs:
   voice:
