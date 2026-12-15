@@ -9,17 +9,13 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
-import android.os.Bundle
 import android.os.IBinder
 import android.os.PowerManager
-import android.speech.tts.TextToSpeech
-import android.speech.tts.UtteranceProgressListener
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import com.sleepeasy.app.MainActivity
 import com.sleepeasy.app.R
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -29,9 +25,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
-import java.util.UUID
-import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Foreground service that keeps sounds and the voice guide playing with the
@@ -52,9 +45,8 @@ class SleepService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val engine = NoiseEngine()
     private var engineOn = false
-    private var tts: TextToSpeech? = null
-    private var ttsReady = CompletableDeferred<Boolean>()
-    private val pending = ConcurrentHashMap<String, CompletableDeferred<Unit>>()
+    private val clips by lazy { ClipPlayer(this) }
+    private val voiceId get() = com.sleepeasy.app.data.Store(this).voiceId
     private var voiceJob: Job? = null
     private var timerJob: Job? = null
     private var wakeLock: PowerManager.WakeLock? = null
@@ -71,33 +63,6 @@ class SleepService : Service() {
         wakeLock = (getSystemService(POWER_SERVICE) as PowerManager)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "SleepEasy:session")
             .apply { setReferenceCounted(false) }
-        tts = Voices.create(this) { ok ->
-            if (ok) {
-                tts?.apply {
-                    Voices.applyBest(this, com.sleepeasy.app.data.Store(this@SleepService).voiceName)
-                    setAudioAttributes(
-                        android.media.AudioAttributes.Builder()
-                            .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
-                            .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH)
-                            .build()
-                    )
-                    setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                        override fun onStart(utteranceId: String?) {}
-                        override fun onDone(utteranceId: String?) {
-                            utteranceId?.let { pending.remove(it)?.complete(Unit) }
-                        }
-                        @Deprecated("Deprecated in Java")
-                        override fun onError(utteranceId: String?) {
-                            utteranceId?.let { pending.remove(it)?.complete(Unit) }
-                        }
-                        override fun onStop(utteranceId: String?, interrupted: Boolean) {
-                            utteranceId?.let { pending.remove(it)?.complete(Unit) }
-                        }
-                    })
-                }
-            }
-            ttsReady.complete(ok)
-        }
         observe()
     }
 
@@ -128,7 +93,7 @@ class SleepService : Service() {
         scope.launch {
             Session.state.map { it.voice to it.shuffleIntervalSec }.distinctUntilChanged().collect { (voice, interval) ->
                 voiceJob?.cancel()
-                tts?.stop()
+                clips.stop()
                 voiceJob = when (voice) {
                     Voice.NONE -> null
                     Voice.SHUFFLE -> scope.launch { runShuffle(interval) }
@@ -172,44 +137,35 @@ class SleepService : Service() {
         Session.stopAll()
     }
 
-    private suspend fun speak(text: String) {
-        if (!ttsReady.await()) return
-        val id = UUID.randomUUID().toString()
-        val done = CompletableDeferred<Unit>()
-        pending[id] = done
-        val params = Bundle().apply {
-            putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 0.8f * fade)
-        }
-        tts?.speak(text, TextToSpeech.QUEUE_FLUSH, params, id)
-        withTimeoutOrNull(20_000) { done.await() }
-        pending.remove(id)
-    }
+    private suspend fun speak(name: String) = clips.play(voiceId, name, 0.85f * fade)
 
     private suspend fun runShuffle(intervalSec: Int) {
-        delay(800)
-        var last = ""
+        delay(600)
+        speak("intro")
+        delay(3000)
+        val n = Script.get(this).words.size
+        val recent = ArrayDeque<Int>()
         while (true) {
-            var w: String
-            do { w = SHUFFLE_WORDS.random() } while (w == last)
-            last = w
-            speak(w)
+            var i: Int
+            do { i = (0 until n).random() } while (i in recent)
+            recent.addLast(i); if (recent.size > 40) recent.removeFirst()
+            speak("w%03d".format(i))
             delay(intervalSec * 1000L)
         }
     }
 
     private suspend fun runBodyScan() {
-        delay(800)
-        for (step in BODY_SCAN) {
-            speak(step.text)
+        delay(600)
+        Script.get(this).bodyScan.forEachIndexed { i, step ->
+            speak("b%02d".format(i))
             delay(step.pauseSec * 1000L)
         }
-        // Script done: hand over to quiet shuffle if nothing else? Just stop the voice.
         Session.setVoice(Voice.NONE)
     }
 
     private fun shutdown() {
         voiceJob?.cancel()
-        tts?.stop()
+        clips.stop()
         if (engineOn) { engine.stop(); engineOn = false }
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         stopSelf()
@@ -218,7 +174,7 @@ class SleepService : Service() {
     override fun onDestroy() {
         scope.cancel()
         if (engineOn) engine.stop()
-        tts?.shutdown()
+        clips.stop()
         wakeLock?.let { if (it.isHeld) it.release() }
         super.onDestroy()
     }

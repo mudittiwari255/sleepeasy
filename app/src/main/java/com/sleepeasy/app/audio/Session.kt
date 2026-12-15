@@ -10,7 +10,7 @@ enum class Voice { NONE, SHUFFLE, BODY_SCAN }
 data class SessionState(
     val volumes: Map<Sound, Float> = emptyMap(),
     val voice: Voice = Voice.NONE,
-    val shuffleIntervalSec: Int = 8,
+    val shuffleIntervalSec: Int = 9,
     /** Minutes until everything fades out; 0 = no timer. */
     val timerMinutes: Int = 45,
     /** Bumped every time the timer should restart. */

@@ -62,10 +62,14 @@ class Store(context: Context) {
         get() = p.getBoolean("onboarded", false)
         set(v) = p.edit().putBoolean("onboarded", v).apply()
 
-    /** Preferred TTS voice name; null = pick the best automatically. */
-    var voiceName: String?
-        get() = p.getString("voiceName", null)
-        set(v) = p.edit().putString("voiceName", v).apply()
+    var voiceId: com.sleepeasy.app.audio.VoiceId
+        get() = runCatching { com.sleepeasy.app.audio.VoiceId.valueOf(p.getString("voiceId", "FEMALE")!!) }
+            .getOrDefault(com.sleepeasy.app.audio.VoiceId.FEMALE)
+        set(v) = p.edit().putString("voiceId", v.name).apply()
+
+    var breathCues: Boolean
+        get() = p.getBoolean("breathCues", true)
+        set(v) = p.edit().putBoolean("breathCues", v).apply()
 
     var timerMinutes: Int
         get() = p.getInt("timerMinutes", 45)
