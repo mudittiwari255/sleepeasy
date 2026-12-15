@@ -14,6 +14,8 @@ enum class Sound(val label: String) {
     RAIN("Rain"),
     OCEAN("Ocean waves"),
     FAN("Fan"),
+    FIRE("Fireplace"),
+    WIND("Wind"),
 }
 
 /**
@@ -110,6 +112,30 @@ class NoiseEngine {
         return fan2 * 2.2f
     }
 
+    // fireplace: low rumble + random crackles
+    private var fireLp = 0f
+    private var crackle = 0f
+    private var crackleHp = 0f
+    private fun fire(w: Float, br: Float): Float {
+        fireLp += 0.05f * (br - fireLp)
+        if (crackle < 0.02f && white() > 0.9985f) crackle = 0.4f + 0.6f * abs(white())
+        crackle *= 0.985f
+        crackleHp = w - crackleHp * 0.2f
+        return fireLp * 2.2f + crackleHp * crackle * 0.35f
+    }
+
+    // wind: band-limited noise with slow gusts
+    private var windA = 0f; private var windB = 0f
+    private fun wind(w: Float): Float {
+        val g1 = 0.5 + 0.5 * sin(2 * PI * t / 7.3)
+        val g2 = 0.5 + 0.5 * sin(2 * PI * t / 3.1 + 2.0)
+        val gust = (0.25 + 0.6 * g1 + 0.15 * g2).toFloat()
+        val k = 0.02f + 0.06f * gust
+        windA += k * (w - windA)
+        windB += k * (windA - windB)
+        return (windA - windB * 0.6f) * gust * 3.2f
+    }
+
     private fun loop() {
         val minBuf = AudioTrack.getMinBufferSize(
             rate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT
@@ -153,6 +179,8 @@ class NoiseEngine {
                     if (cur[3] > 0.0005f) mix += rain(w, pk) * cur[3] else rain(w, pk)
                     if (cur[4] > 0.0005f) mix += ocean(br) * cur[4] else ocean(br)
                     if (cur[5] > 0.0005f) mix += fan(w) * cur[5] else fan(w)
+                    if (cur[6] > 0.0005f) mix += fire(w, br) * cur[6] else fire(w, br)
+                    if (cur[7] > 0.0005f) mix += wind(w) * cur[7] else wind(w)
                     curMaster += (master - curMaster) * 0.0002f
                     var out = mix * curMaster * 0.6f
                     // soft clip

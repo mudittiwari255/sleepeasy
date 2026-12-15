@@ -55,8 +55,38 @@ class Store(context: Context) {
         set(v) = p.edit().putInt("windDownAt", v).apply()
 
     var dimScreen: Boolean
-        get() = p.getBoolean("dimScreen", true)
-        set(v) = p.edit().putBoolean("dimScreen", v).apply()
+        get() = p.getBoolean("dimScreen2", false)
+        set(v) = p.edit().putBoolean("dimScreen2", v).apply()
+
+    var onboarded: Boolean
+        get() = p.getBoolean("onboarded", false)
+        set(v) = p.edit().putBoolean("onboarded", v).apply()
+
+    /** Preferred TTS voice name; null = pick the best automatically. */
+    var voiceName: String?
+        get() = p.getString("voiceName", null)
+        set(v) = p.edit().putString("voiceName", v).apply()
+
+    var timerMinutes: Int
+        get() = p.getInt("timerMinutes", 45)
+        set(v) = p.edit().putInt("timerMinutes", v).apply()
+
+    /** The sound mix "Start sleep" plays. */
+    var mix: Map<com.sleepeasy.app.audio.Sound, Float>
+        get() {
+            val o = JSONObject(p.getString("mix", null) ?: return mapOf(
+                com.sleepeasy.app.audio.Sound.BROWN to 0.55f,
+                com.sleepeasy.app.audio.Sound.RAIN to 0.3f,
+            ))
+            return com.sleepeasy.app.audio.Sound.entries.mapNotNull { s ->
+                if (o.has(s.name)) s to o.getDouble(s.name).toFloat() else null
+            }.toMap()
+        }
+        set(v) {
+            val o = JSONObject()
+            v.filterValues { it > 0.001f }.forEach { (k, f) -> o.put(k.name, f.toDouble()) }
+            p.edit().putString("mix", o.toString()).apply()
+        }
 
     // --- diary ---
     fun diary(): List<DiaryEntry> {

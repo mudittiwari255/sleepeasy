@@ -1,146 +1,77 @@
 package com.sleepeasy.app.ui
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** Night palette: pure black + dim red. No blue light anywhere. */
-object Night {
-    val Black = Color(0xFF000000)
-    val Surface = Color(0xFF0E0403)
-    val Red = Color(0xFFB5443A)
-    val RedDim = Color(0xFF7A2E27)
-    val RedFaint = Color(0xFF3A1512)
+/**
+ * Warm night palette. Amber + warm greys on near-black: readable in a dark
+ * room, very little blue light.
+ */
+object C {
+    val Bg = Color(0xFF0B0908)
+    val Surface = Color(0xFF16110F)
+    val SurfaceHi = Color(0xFF211915)
+    val Line = Color(0xFF2E241F)
+    val Amber = Color(0xFFE9A65D)
+    val AmberDeep = Color(0xFFB9783A)
+    val AmberGlow = Color(0xFF3B2A1A)
+    val Text = Color(0xFFEDE0D2)
+    val TextDim = Color(0xFFAE9886)
+    val TextFaint = Color(0xFF6F5F53)
+    val Stop = Color(0xFFDB7B62)
 }
 
-private val colors = darkColorScheme(
-    primary = Night.Red,
-    onPrimary = Night.Black,
-    primaryContainer = Night.RedFaint,
-    onPrimaryContainer = Night.Red,
-    secondary = Night.RedDim,
-    onSecondary = Night.Black,
-    secondaryContainer = Night.RedFaint,
-    onSecondaryContainer = Night.Red,
-    tertiary = Night.RedDim,
-    background = Night.Black,
-    onBackground = Night.Red,
-    surface = Night.Black,
-    onSurface = Night.Red,
-    surfaceVariant = Night.Surface,
-    onSurfaceVariant = Night.RedDim,
-    surfaceContainer = Night.Surface,
-    surfaceContainerHigh = Night.Surface,
-    surfaceContainerHighest = Night.Surface,
-    surfaceContainerLow = Night.Surface,
-    surfaceContainerLowest = Night.Black,
-    outline = Night.RedDim,
-    outlineVariant = Night.RedFaint,
-    error = Night.Red,
+private val scheme = darkColorScheme(
+    primary = C.Amber,
+    onPrimary = C.Bg,
+    primaryContainer = C.AmberGlow,
+    onPrimaryContainer = C.Amber,
+    secondary = C.AmberDeep,
+    onSecondary = C.Bg,
+    secondaryContainer = C.AmberGlow,
+    onSecondaryContainer = C.Amber,
+    tertiary = C.AmberDeep,
+    background = C.Bg,
+    onBackground = C.Text,
+    surface = C.Bg,
+    onSurface = C.Text,
+    surfaceVariant = C.Surface,
+    onSurfaceVariant = C.TextDim,
+    surfaceContainer = C.Surface,
+    surfaceContainerLow = C.Surface,
+    surfaceContainerLowest = C.Bg,
+    surfaceContainerHigh = C.SurfaceHi,
+    surfaceContainerHighest = C.SurfaceHi,
+    surfaceBright = C.SurfaceHi,
+    outline = C.Line,
+    outlineVariant = C.Line,
+    error = C.Stop,
+)
+
+private val Serif = FontFamily.Serif
+
+private val type = Typography(
+    displaySmall = TextStyle(fontFamily = Serif, fontWeight = FontWeight.Normal, fontSize = 34.sp, lineHeight = 40.sp, color = C.Text),
+    headlineMedium = TextStyle(fontFamily = Serif, fontWeight = FontWeight.Normal, fontSize = 28.sp, lineHeight = 34.sp),
+    headlineSmall = TextStyle(fontFamily = Serif, fontWeight = FontWeight.Normal, fontSize = 23.sp, lineHeight = 30.sp),
+    titleLarge = TextStyle(fontWeight = FontWeight.Medium, fontSize = 20.sp, lineHeight = 26.sp),
+    titleMedium = TextStyle(fontWeight = FontWeight.Medium, fontSize = 17.sp, lineHeight = 22.sp),
+    titleSmall = TextStyle(fontWeight = FontWeight.Medium, fontSize = 14.sp, lineHeight = 18.sp, letterSpacing = 0.6.sp),
+    bodyLarge = TextStyle(fontSize = 17.sp, lineHeight = 25.sp),
+    bodyMedium = TextStyle(fontSize = 15.sp, lineHeight = 22.sp),
+    bodySmall = TextStyle(fontSize = 13.sp, lineHeight = 18.sp),
+    labelLarge = TextStyle(fontWeight = FontWeight.Medium, fontSize = 15.sp, letterSpacing = 0.2.sp),
+    labelMedium = TextStyle(fontWeight = FontWeight.Medium, fontSize = 13.sp),
 )
 
 @Composable
 fun SleepTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = colors, content = content)
-}
-
-/** Standard screen scaffold: title, back link, scrollable body. */
-@Composable
-fun Screen(
-    title: String,
-    onBack: (() -> Unit)?,
-    scroll: Boolean = true,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    val base = Modifier
-        .fillMaxSize()
-        .statusBarsPadding()
-        .navigationBarsPadding()
-        .imePadding()
-        .padding(horizontal = 24.dp)
-    Column(if (scroll) base.verticalScroll(rememberScrollState()) else base) {
-        Spacer(Modifier.height(12.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            if (onBack != null) {
-                TextButton(onClick = onBack, contentPadding = PaddingValues(0.dp)) {
-                    Text("‹ Back", color = Night.RedDim, fontSize = 16.sp)
-                }
-            }
-        }
-        Text(
-            title,
-            fontSize = 28.sp,
-            fontWeight = FontWeight.Light,
-            color = Night.Red,
-        )
-        Spacer(Modifier.height(20.dp))
-        content()
-        Spacer(Modifier.height(32.dp))
-    }
-}
-
-@Composable
-fun BigButton(
-    label: String,
-    sub: String? = null,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit,
-) {
-    OutlinedButton(
-        onClick = onClick,
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(vertical = 5.dp),
-        shape = RoundedCornerShape(14.dp),
-        border = BorderStroke(1.dp, Night.RedFaint),
-        colors = ButtonDefaults.outlinedButtonColors(
-            containerColor = Night.Surface,
-            contentColor = Night.Red,
-        ),
-        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 14.dp),
-    ) {
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.Center) {
-            Text(label, fontSize = 18.sp, color = Night.Red)
-            if (sub != null) {
-                Text(sub, fontSize = 13.sp, color = Night.RedDim)
-            }
-        }
-    }
-}
-
-@Composable
-fun Body(text: String, modifier: Modifier = Modifier) {
-    Text(text, color = Night.RedDim, fontSize = 15.sp, lineHeight = 22.sp, modifier = modifier)
-}
-
-@Composable
-fun Label(text: String) {
-    Text(text, color = Night.Red, fontSize = 16.sp, modifier = Modifier.padding(top = 14.dp, bottom = 6.dp))
+    MaterialTheme(colorScheme = scheme, typography = type, content = content)
 }

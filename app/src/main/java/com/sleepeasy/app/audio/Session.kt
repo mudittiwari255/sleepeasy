@@ -34,5 +34,10 @@ object Session {
 
     fun setTimer(min: Int) = _state.update { it.copy(timerMinutes = min, timerToken = it.timerToken + 1) }
 
+    /** One tap: play the saved mix with the saved timer. */
+    fun startSleep(mix: Map<Sound, Float>, timerMin: Int) = _state.update {
+        it.copy(volumes = mix, timerMinutes = timerMin, timerToken = it.timerToken + 1)
+    }
+
     fun stopAll() = _state.update { it.copy(volumes = emptyMap(), voice = Voice.NONE) }
 }

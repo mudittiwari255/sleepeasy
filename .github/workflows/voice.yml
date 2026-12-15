@@ -1,0 +1,26 @@
+name: Generate voice clips
+
+on:
+  workflow_dispatch:
+
+jobs:
+  voice:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install
+        run: |
+          sudo apt-get update && sudo apt-get install -y espeak-ng ffmpeg
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install "kokoro>=0.9.4" soundfile numpy
+      - name: Generate
+        run: python tools/gen_voice.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: voice
+          path: |
+            app/src/main/assets/voice/f
+            app/src/main/assets/voice/m

@@ -30,7 +30,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
@@ -72,14 +71,10 @@ class SleepService : Service() {
         wakeLock = (getSystemService(POWER_SERVICE) as PowerManager)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "SleepEasy:session")
             .apply { setReferenceCounted(false) }
-        tts = TextToSpeech(this) { status ->
-            val ok = status == TextToSpeech.SUCCESS
+        tts = Voices.create(this) { ok ->
             if (ok) {
                 tts?.apply {
-                    val loc = Locale.getDefault()
-                    setLanguage(if (isLanguageAvailable(loc) >= TextToSpeech.LANG_AVAILABLE) loc else Locale.US)
-                    setSpeechRate(0.72f)
-                    setPitch(0.9f)
+                    Voices.applyBest(this, com.sleepeasy.app.data.Store(this@SleepService).voiceName)
                     setAudioAttributes(
                         android.media.AudioAttributes.Builder()
                             .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
@@ -183,7 +178,7 @@ class SleepService : Service() {
         val done = CompletableDeferred<Unit>()
         pending[id] = done
         val params = Bundle().apply {
-            putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 0.7f * fade)
+            putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 0.8f * fade)
         }
         tts?.speak(text, TextToSpeech.QUEUE_FLUSH, params, id)
         withTimeoutOrNull(20_000) { done.await() }
